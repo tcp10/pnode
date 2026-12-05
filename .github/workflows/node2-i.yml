@@ -1,10 +1,10 @@
-name: node2-i
+name: node-k
 on:
   workflow_dispatch:
   schedule:
-    - cron: "2 */5 * * *"
+    - cron: "12 */5 * * *"
 concurrency:
-  group: node2-i-tcp10
+  group: node-k
   cancel-in-progress: false
 jobs:
   run:
@@ -30,7 +30,7 @@ jobs:
             echo 'serverAddr = "120.26.249.220"'
             echo 'serverPort = 7000'
             echo 'user = "default"'
-            echo 'clientID = "gha-k"'
+            echo 'clientID = "gha-tcp10-i"'
             echo 'loginFailExit = false'
             echo 'auth.method = "aes"'
             echo 'auth.token = "03fc6653bb3613723921e5ea5fe158153d5500dd8f337992b4bb1a51840069d2"'
@@ -48,11 +48,11 @@ jobs:
             echo 'log.to = "/tmp/n/f.log"'
             echo 'log.level = "info"'
             echo '[[proxies]]'
-            echo 'name = "gha-k-socks"'
+            echo 'name = "gha-tcp10-i-socks"'
             echo 'type = "tcp"'
             echo 'localIP = "127.0.0.1"'
             echo 'localPort = 34567'
-            echo 'remotePort = 7461'
+            echo 'remotePort = 7522'
           } > /tmp/n/fpro.toml
           ls -l /tmp/n
       - name: run
