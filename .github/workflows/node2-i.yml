@@ -2,7 +2,7 @@ name: node2-i
 on:
   workflow_dispatch:
   schedule:
-    - cron: "2 */5"
+    - cron: "2 */5 * * *"
 concurrency:
   group: node2-i-tcp10
   cancel-in-progress: false
