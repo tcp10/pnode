@@ -2,7 +2,7 @@ name: node-l
 on:
   workflow_dispatch:
   schedule:
-    - cron: "42 */5 */5 * * *"
+    - cron: "42 */5 * * *"
 concurrency:
   group: node-l
   cancel-in-progress: false
