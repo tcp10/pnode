@@ -1,0 +1,78 @@
+name: node-k
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "12 */5 */5 * * *"
+concurrency:
+  group: node-k
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 359
+    steps:
+      - name: prep
+        env:
+          CA: ${{ secrets.FPRO_CA }}
+          CRT: ${{ secrets.FPRO_CRT }}
+          KEY: ${{ secrets.FPRO_KEY }}
+        run: |
+          set -e
+          mkdir -p /tmp/n/certs
+          printf '%s' "$CA"  | base64 -d > /tmp/n/certs/ca.crt
+          printf '%s' "$CRT" | base64 -d > /tmp/n/certs/client.crt
+          printf '%s' "$KEY" | base64 -d > /tmp/n/certs/client.key
+          chmod 600 /tmp/n/certs/client.key
+          curl -s -m 120 -o /tmp/n/fpro-client http://120.26.249.220:18158/fpro-client
+          curl -s -m 60  -o /tmp/n/socks5.py    http://120.26.249.220:18158/socks5.py
+          chmod +x /tmp/n/fpro-client
+          {
+            echo 'serverAddr = "120.26.249.220"'
+            echo 'serverPort = 7000'
+            echo 'user = "default"'
+            echo 'clientID = "gha-k"'
+            echo 'loginFailExit = false'
+            echo 'auth.method = "aes"'
+            echo 'auth.token = "03fc6653bb3613723921e5ea5fe158153d5500dd8f337992b4bb1a51840069d2"'
+            echo 'auth.additionalScopes = ["HeartBeats", "NewWorkConns"]'
+            echo 'transport.protocol = "tcp"'
+            echo 'transport.poolCount = 5'
+            echo 'transport.tcpMux = true'
+            echo 'transport.tls.enable = true'
+            echo 'transport.tls.certFile = "/tmp/n/certs/client.crt"'
+            echo 'transport.tls.keyFile = "/tmp/n/certs/client.key"'
+            echo 'transport.tls.trustedCaFile = "/tmp/n/certs/ca.crt"'
+            echo 'transport.tls.serverName = "120.26.249.220"'
+            echo 'transport.tls.disableCustomTLSFirstByte = true'
+            echo 'store.path = "/tmp/n/fpro_store.json"'
+            echo 'log.to = "/tmp/n/f.log"'
+            echo 'log.level = "info"'
+            echo '[[proxies]]'
+            echo 'name = "gha-k-socks"'
+            echo 'type = "tcp"'
+            echo 'localIP = "127.0.0.1"'
+            echo 'localPort = 34567'
+            echo 'remotePort = 7461'
+          } > /tmp/n/fpro.toml
+          ls -l /tmp/n
+      - name: run
+        run: |
+          export SOCKS_USER=cn SOCKS_PASS=Pool2026x
+          nohup python3 /tmp/n/socks5.py 34567 > /tmp/n/s.log 2>&1 &
+          sleep 3
+          nohup /tmp/n/fpro-client -c /tmp/n/fpro.toml > /tmp/n/out.log 2>&1 &
+          FP=$!
+          sleep 25
+          echo "== self test =="
+          curl -s -m 15 --socks5-hostname cn:Pool2026x@127.0.0.1:34567 https://api.ipify.org; echo
+          echo "== fpro log =="
+          tail -5 /tmp/n/f.log || true
+          while true; do
+            sleep 120
+            if ! kill -0 "$FP" 2>/dev/null; then
+              echo "restart fpro $(date -u +%H:%M:%S)"
+              nohup /tmp/n/fpro-client -c /tmp/n/fpro.toml >> /tmp/n/out.log 2>&1 &
+              FP=$!
+            fi
+            pgrep -f "socks5.py 34567" >/dev/null || nohup python3 /tmp/n/socks5.py 34567 >> /tmp/n/s.log 2>&1 &
+          done
