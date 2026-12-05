@@ -2,7 +2,7 @@ name: node-k
 on:
   workflow_dispatch:
   schedule:
-    - cron: "12 */5 */5 * * *"
+    - cron: "12 */5 * * *"
 concurrency:
   group: node-k
   cancel-in-progress: false
